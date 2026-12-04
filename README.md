@@ -1,17 +1,28 @@
 # parlayapi-betting-agent-starter
 
-A small Python scaffold for private sports-data research. Its existing analysis
-normalizes each book's implied probabilities, averages those probabilities, and
-leaves `your_model()` as the extension point. The calculations are examples and
-assumptions, not profit forecasts.
+Compare fictional soccer moneylines from four bookmakers using Python or Colab. Three quote Northport, Harbor City and Draw. Delta offers Northport at +500 but has no draw price. Run the example to see which books can be compared and what price remains.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/JacobiusMakes/parlayapi-betting-agent-starter/blob/main/starter.ipynb)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/JacobiusMakes/parlayapi-betting-agent-starter?quickstart=1)
 
+## Four books, three complete markets
+
+Run `python main.py`, or open Colab and choose **Run all**. The default exercise uses only Python. It normalizes the implied probabilities inside each complete book, then averages the three books with equal weight.
+
+| Outcome | Consensus probability | Highest price among the three complete books |
+| --- | ---: | --- |
+| Northport | 47.00% | +105 (Cedar) |
+| Harbor City | 25.96% | +280 (Atlas) |
+| Draw | 27.04% | +250 (Atlas, tied with Birch) |
+
+To change the result, add `("Draw", 330)` to Delta’s outcomes in `run_offline_example()`. Run it again. Four books now qualify and Delta’s +500 appears in the comparison.
+
+The soccer example requires both named teams and Draw. The other supported sports use two named participants. A book contributes once when its key, market and outcome prices are unambiguous. At least three distinct, complete books must qualify. Matching names and sides is a first check. For a real event, also confirm the period, settlement rules and market times.
+
 ## First run
 
 **Colab:** open the notebook and run all cells. The default `offline` mode runs
-local illustrative math without installing packages, accessing the network, or
+the four-book exercise without installing packages, accessing the network, or
 prompting for a key. Set `MODE` to `demo` only when you want the cloud runtime to
 install the dependency and make one anonymous sample request. Google account and
 runtime availability requirements still apply.
@@ -45,7 +56,7 @@ are NFL, MLB, NBA, NHL, EPL and MMA; `python main.py --help` lists the exact key
 
 ## Your own account, explicit private use
 
-Create your own [ParlayAPI account](https://parlay-api.com/signup), then choose:
+To evaluate your own sport and market, [create a ParlayAPI account](https://parlay-api.com/signup?utm_source=github&utm_medium=python_starter&utm_campaign=complete_moneylines), check your plan’s coverage, then choose:
 
 ```bash
 python main.py --account --sport baseball_mlb
@@ -76,8 +87,7 @@ def your_model(event: Event, market_fair: dict[str, float]) -> dict[str, float]:
 
 The default returns the same consensus probabilities. `FAIR` is that calculated
 baseline; `EDGE` compares the selected model probability with the chosen price's
-implied probability. These existing methods have not been changed by the privacy
-repair and do not establish freshness, execution availability, or model accuracy.
+implied probability. The difference is displayed in percentage points (pp). The price and baseline both use the same eligible books. These estimates depend on the available quotes and your chosen model.
 The dependency and optional Colab install are pinned to the same reviewed public
 commit (`8d0630fc1113434ba61ec14695ed42ed96c4396e`). The typed event models come from
 [parlayapi-agent-tools](https://github.com/JacobiusMakes/parlayapi-agent-tools).
@@ -97,7 +107,7 @@ Current [API docs](https://parlay-api.com/docs), [plans](https://parlay-api.com/
 ## Offline verification
 
 ```bash
-python -m unittest -v test_privacy.py
+python -m unittest discover -v
 ```
 
 Tests run the default program and notebook with network and prompts blocked.

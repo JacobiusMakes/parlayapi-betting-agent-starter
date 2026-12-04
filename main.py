@@ -11,10 +11,16 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
+import math
+from collections import Counter
+from typing import TYPE_CHECKING
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+if TYPE_CHECKING:
+    from parlayapi_tools.core import Event
 
 SPORT = "americanfootball_nfl"
 SPORTS = ("americanfootball_nfl", "baseball_mlb", "basketball_nba", "icehockey_nhl",
@@ -89,27 +95,86 @@ def prob_to_american(prob: float) -> int:
     return round(100.0 * (1.0 - prob) / prob)
 
 
-def no_vig_consensus(event: Event) -> dict[str, float]:
-    """Consensus fair probability per side of the moneyline.
+def comparable_books(sides, boards):
+    """Keep one complete, valid moneyline per distinct bookmaker key."""
+    if len(sides) != len(set(sides)) or any(not isinstance(s, str) or not s.strip() for s in sides):
+        return {}
+    boards = list(boards)
+    key_counts = Counter(key.strip().casefold() for key, _ in boards if isinstance(key, str))
+    accepted = {}
+    for key, outcomes in boards:
+        if not isinstance(key, str) or not key.strip() or key_counts[key.strip().casefold()] != 1:
+            continue
+        if len(outcomes) != len(sides):
+            continue
+        prices = dict(outcomes)
+        if set(prices) != set(sides):
+            continue
+        if any(type(p) not in (int, float) or not math.isfinite(p) or abs(p) < 100
+               for p in prices.values()):
+            continue
+        accepted[key] = prices
+    return accepted
 
-    Each book's implied probabilities are normalized to sum to 1 (that
-    removes the vig book by book), then averaged across books. Simple,
-    standard, and a sane baseline for any model to beat.
-    """
-    per_side: dict[str, list[float]] = {}
+
+def event_book_prices(event: Event):
+    if event.sport_key not in SPORTS:
+        return {}
+    sides = [event.home_team, event.away_team]
+    if event.sport_key.startswith("soccer_"):
+        sides.append("Draw")
+    boards = []
     for book in event.bookmakers:
-        market = book.market("h2h")
-        if market is None:
-            continue
-        probs = {o.name: american_to_prob(o.price)
-                 for o in market.outcomes if o.price is not None}
-        overround = sum(probs.values())
-        if len(probs) < 2 or overround <= 0:
-            continue
-        for side, p in probs.items():
-            per_side.setdefault(side, []).append(p / overround)
-    return {side: sum(ps) / len(ps)
-            for side, ps in per_side.items() if len(ps) >= MIN_BOOKS}
+        moneylines = [m for m in book.markets if m.key == "h2h"]
+        outcomes = ([(o.name, o.price) for o in moneylines[0].outcomes]
+                    if len(moneylines) == 1 else [])
+        boards.append((book.key, outcomes))
+    return comparable_books(sides, boards)
+
+
+def average_probabilities(books):
+    """Normalize inside each eligible book, then give each book equal weight."""
+    if len(books) < MIN_BOOKS:
+        return {}
+    totals = {}
+    for prices in books.values():
+        implied = {side: american_to_prob(price) for side, price in prices.items()}
+        total = sum(implied.values())
+        for side, probability in implied.items():
+            totals[side] = totals.get(side, 0.0) + probability / total
+    return {side: total / len(books) for side, total in totals.items()}
+
+
+def no_vig_consensus(event: Event) -> dict[str, float]:
+    """Consensus for the named outcomes on at least three complete books."""
+    return average_probabilities(event_book_prices(event))
+
+
+def best_quote(books, side):
+    key = max(books, key=lambda book: books[book][side])
+    return key, books[key][side]
+
+
+def run_offline_example():
+    """Compare a fictional soccer match without importing the client."""
+    sides = ("Northport", "Harbor City", "Draw")
+    boards = [
+        ("Atlas", list(zip(sides, (-110, 280, 250)))),
+        ("Birch", list(zip(sides, (100, 260, 250)))),
+        ("Cedar", list(zip(sides, (105, 240, 235)))),
+        ("Delta", [("Northport", 500), ("Harbor City", -150)]),
+    ]
+    books = comparable_books(sides, boards)
+    fair = average_probabilities(books)
+    print("Fictional soccer match: Northport vs Harbor City")
+    print(f"{len(books)} of {len(boards)} books have both teams and Draw: " + ", ".join(books))
+    if not fair:
+        print(f"At least {MIN_BOOKS} complete books are needed for this comparison.")
+        return
+    print("Outcome       Consensus   Best complete-book price")
+    for side in sides:
+        key, price = best_quote(books, side)
+        print(f"{side:<13} {fair[side]:>7.2%}   {price:+.0f} ({key})")
 
 
 # ---------------------------------------------------------------------------
@@ -131,13 +196,13 @@ def your_model(event: Event, market_fair: dict[str, float]) -> dict[str, float]:
 def build_rows(events: list[Event]) -> list[tuple[str, str, str, str, str, float]]:
     rows = []
     for event in events:
-        fair = no_vig_consensus(event)
+        books = event_book_prices(event)
+        fair = average_probabilities(books)
         model = your_model(event, fair)
         for side in sorted(fair, key=fair.get, reverse=True):
-            best = event.best_price("h2h", side)
-            if best is None or side not in model:
+            if side not in model:
                 continue
-            book, price = best
+            book, price = best_quote(books, side)
             edge = (model[side] - american_to_prob(price)) * 100.0
             rows.append((event.matchup, side, f"{prob_to_american(fair[side]):+d}",
                          f"{price:+.0f} ({book})", f"{model[side]:.1%}", edge))
@@ -151,7 +216,7 @@ def print_table(rows: list[tuple[str, str, str, str, str, float]]) -> None:
     print(fmt.format(*header))
     print(fmt.format(*("-" * w for w in widths), "-" * 6))
     for row in rows:
-        print(fmt.format(*row[:5], f"{row[5]:+.1f}%"))
+        print(fmt.format(*row[:5], f"{row[5]:+.1f}pp"))
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -163,10 +228,7 @@ def main(argv=None) -> int:
     chosen_mode = "account" if args.account else "demo" if args.demo else "offline"
     print("parlayapi-betting-agent-starter | mode=" + chosen_mode)
     if chosen_mode == "offline":
-        # Illustrative math, not an observation or forecast from a sportsbook.
-        assert abs(american_to_prob(-110) - 110 / 210) < 1e-12
-        assert prob_to_american(0.5) == -100
-        print("Offline math checks passed. No key, network, or current market data used.")
+        run_offline_example()
         print("Choose --demo for one anonymous sample or --account for your own private request.")
         return 0
     key = ""
