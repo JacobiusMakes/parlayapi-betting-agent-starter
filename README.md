@@ -7,7 +7,7 @@ Compare fictional soccer moneylines from four bookmakers using Python or Colab. 
 
 ## Four books, three complete markets
 
-[Run the match in your browser](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlayapi-betting-agent-starter%2Fmain%2Fstarter.ipynb). Choose **Python (Pyodide)** if prompted, then **Run → Run All Cells**. JupyterLite loads the Python runtime in your browser. The fictional exercise runs without a sports API request or an account. You can also run `python main.py` locally or use Colab. The default exercise uses only Python. It normalizes the implied probabilities inside each complete book, then averages the three books with equal weight.
+[Run the match in your browser](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlayapi-betting-agent-starter%2Fmain%2Fstarter.ipynb). Choose **Python (Pyodide)** if prompted. Wait for its status to show **Idle**, then choose **Run → Run All Cells**. JupyterLite loads the Python runtime in your browser. The fictional exercise runs without a sports API request or an account. You can also run `python main.py` locally or use Colab. The default exercise uses only Python. It normalizes the implied probabilities inside each complete book, then averages the three books with equal weight.
 
 | Outcome | Consensus probability | Highest price among the three complete books |
 | --- | ---: | --- |
