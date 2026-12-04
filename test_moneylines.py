@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import main
 
@@ -59,6 +60,25 @@ class ComparableMoneylineTests(unittest.TestCase):
         self.assertEqual(len(main.build_rows([event])), 2)
         event.sport_key = ""
         self.assertEqual(main.build_rows([event]), [])
+
+    def test_second_scenario_accepts_delta(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(main.main(["--include-draw"]), 0)
+        for part in ("4 of 4 books", "39.42%", "+500 (Delta)", "+330 (Delta)"):
+            self.assertIn(part, output.getvalue())
+
+    def test_browser_kernel_rejects_live_modes_before_install_or_request(self):
+        notebook = json.loads(Path(__file__).with_name("starter.ipynb").read_text())
+        for mode in ("account", "demo"):
+            ns = {"MODE": mode}
+            install_cell = "".join(notebook["cells"][2]["source"])
+            with patch("sys.platform", "emscripten"), patch("subprocess.run") as install:
+                with self.assertRaisesRegex(ValueError, "offline mode"):
+                    exec(install_cell, ns)
+                install.assert_not_called()
+                with self.assertRaisesRegex(ValueError, "offline mode"):
+                    exec("".join(notebook["cells"][9]["source"]), ns)
 
     def test_notebook_and_cli_exercise_agree(self):
         ns = {}

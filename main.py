@@ -155,7 +155,7 @@ def best_quote(books, side):
     return key, books[key][side]
 
 
-def run_offline_example():
+def run_offline_example(include_draw=False):
     """Compare a fictional soccer match without importing the client."""
     sides = ("Northport", "Harbor City", "Draw")
     boards = [
@@ -164,6 +164,8 @@ def run_offline_example():
         ("Cedar", list(zip(sides, (105, 240, 235)))),
         ("Delta", [("Northport", 500), ("Harbor City", -150)]),
     ]
+    if include_draw:
+        boards[-1][1].append(("Draw", 330))
     books = comparable_books(sides, boards)
     fair = average_probabilities(books)
     print("Fictional soccer match: Northport vs Harbor City")
@@ -210,7 +212,7 @@ def build_rows(events: list[Event]) -> list[tuple[str, str, str, str, str, float
 
 
 def print_table(rows: list[tuple[str, str, str, str, str, float]]) -> None:
-    header = ("MATCHUP", "SIDE", "FAIR", "BEST PRICE (BOOK)", "MODEL P", "EDGE")
+    header = ("MATCHUP", "SIDE", "FAIR", "BEST COMPLETE-BOOK PRICE", "MODEL P", "EDGE")
     widths = [max(len(str(r[i])) for r in rows + [header]) for i in range(5)]
     fmt = "  ".join(f"{{:<{w}}}" for w in widths) + "  {:>6}"
     print(fmt.format(*header))
@@ -221,6 +223,8 @@ def print_table(rows: list[tuple[str, str, str, str, str, float]]) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--include-draw", action="store_true",
+                      help="add the missing draw price to the fictional offline match")
     mode.add_argument("--demo", action="store_true", help="one anonymous API sample")
     mode.add_argument("--account", action="store_true", help="one private request; prompts for your key")
     parser.add_argument("--sport", choices=SPORTS, default=SPORT)
@@ -228,7 +232,7 @@ def main(argv=None) -> int:
     chosen_mode = "account" if args.account else "demo" if args.demo else "offline"
     print("parlayapi-betting-agent-starter | mode=" + chosen_mode)
     if chosen_mode == "offline":
-        run_offline_example()
+        run_offline_example(include_draw=args.include_draw)
         print("Choose --demo for one anonymous sample or --account for your own private request.")
         return 0
     key = ""

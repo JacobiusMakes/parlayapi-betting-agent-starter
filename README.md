@@ -7,7 +7,7 @@ Compare fictional soccer moneylines from four bookmakers using Python or Colab. 
 
 ## Four books, three complete markets
 
-Run `python main.py`, or open Colab and choose **Run all**. The default exercise uses only Python. It normalizes the implied probabilities inside each complete book, then averages the three books with equal weight.
+[Run the match in your browser](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlayapi-betting-agent-starter%2Fmain%2Fstarter.ipynb). Choose **Python (Pyodide)** if prompted, then **Run → Run All Cells**. JupyterLite loads the Python runtime in your browser. The fictional exercise runs without a sports API request or an account. You can also run `python main.py` locally or use Colab. The default exercise uses only Python. It normalizes the implied probabilities inside each complete book, then averages the three books with equal weight.
 
 | Outcome | Consensus probability | Highest price among the three complete books |
 | --- | ---: | --- |
@@ -15,7 +15,7 @@ Run `python main.py`, or open Colab and choose **Run all**. The default exercise
 | Harbor City | 25.96% | +280 (Atlas) |
 | Draw | 27.04% | +250 (Atlas, tied with Birch) |
 
-To change the result, add `("Draw", 330)` to Delta’s outcomes in `run_offline_example()`. Run it again. Four books now qualify and Delta’s +500 appears in the comparison.
+For the second scenario, set `INCLUDE_FICTIONAL_DRAW = True` in the first notebook code cell and run all cells again. Locally, run `python main.py --include-draw`. Delta now quotes Draw at +330. All four books qualify, Northport’s consensus changes to 39.42%, and its highest eligible price becomes +500.
 
 The soccer example requires both named teams and Draw. The other supported sports use two named participants. A book contributes once when its key, market and outcome prices are unambiguous. At least three distinct, complete books must qualify. Matching names and sides is a first check. For a real event, also confirm the period, settlement rules and market times.
 
