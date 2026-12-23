@@ -1,5 +1,13 @@
 # parlayapi-betting-agent-starter
 
+**ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
+
+**First command**, from a clone, no key needed (fictional match):
+
+```sh
+python3 main.py
+```
+
 Compare fictional soccer moneylines from four bookmakers using Python or Colab. Three quote Northport, Harbor City and Draw. Delta offers Northport at +500 but has no draw price. Run the example to see which books can be compared and what price remains.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/JacobiusMakes/parlayapi-betting-agent-starter/blob/main/starter.ipynb)
