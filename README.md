@@ -55,7 +55,7 @@ git clone https://github.com/JacobiusMakes/parlayapi-betting-agent-starter
 cd parlayapi-betting-agent-starter
 python main.py
 python -m pip install -r requirements.txt
-python main.py --demo --sport baseball_mlb
+python main.py --demo --sport basketball_nba
 ```
 
 The demo is at most five US moneyline events with a shared limit of 60 requests
@@ -67,7 +67,7 @@ are NFL, MLB, NBA, NHL, EPL and MMA; `python main.py --help` lists the exact key
 To evaluate your own sport and market, [create a ParlayAPI account](https://parlay-api.com/signup?utm_source=github&utm_medium=python_starter&utm_campaign=complete_moneylines), check your plan’s coverage, then choose:
 
 ```bash
-python main.py --account --sport baseball_mlb
+python main.py --account --sport basketball_nba
 ```
 
 A hidden runtime prompt asks for your key. Never paste it into source, a command
