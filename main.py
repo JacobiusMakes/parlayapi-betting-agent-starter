@@ -219,6 +219,16 @@ def failure_message(mode, status):
     return reason + " No automatic retry. Offline mode still works."
 
 
+def key_problem(key):
+    """Why a typed key cannot be sent, or "" if it can. Never repeats the key."""
+    if not key:
+        return "No key was entered."
+    if any(ord(c) < 33 or ord(c) > 126 for c in key):
+        return ("The key has a space, a control character or a non-ASCII character in it. "
+                "Copy it again from https://parlay-api.com/dashboard.")
+    return ""
+
+
 def empty_message(sport, events):
     """Say why there is no table: no games at all, or too few complete books."""
     if not events:
@@ -273,13 +283,22 @@ def main(argv=None) -> int:
         # Fail on a missing library before asking for a key.
         from parlayapi_tools.core import ParlayAPIClient  # noqa: F401
         if chosen_mode == "account":
-            key = getpass.getpass("Your own ParlayAPI key (hidden; account credits apply): ")
+            key = getpass.getpass("Your own ParlayAPI key (hidden; account credits apply): ").strip()
+            problem = key_problem(key)
+            if problem:
+                print(problem + " No request was sent. Offline mode still works.", file=sys.stderr)
+                return 1
         events = fetch_events(chosen_mode, args.sport, key)
     except ImportError:
         print("Live modes need one library: python -m pip install -r requirements.txt "
               "(Python 3.10 or newer, and git).", file=sys.stderr)
         return 1
-    except (RuntimeError, ValueError, OSError, EOFError) as error:
+    except (EOFError, NotImplementedError):  # the key prompt had nothing to read from
+        print("No key could be read because there is no interactive prompt here. Run this in a "
+              "terminal or an interactive notebook. No request was sent. Offline mode still works.",
+              file=sys.stderr)
+        return 1
+    except (RuntimeError, ValueError, OSError) as error:
         print(failure_message(chosen_mode, getattr(error, "status", None)), file=sys.stderr)
         return 1
     finally:
@@ -289,6 +308,10 @@ def main(argv=None) -> int:
         print(empty_message(args.sport, events))
         return 0
     print_table(rows)
+    left_out = sum(not no_vig_consensus(event) for event in events)
+    if left_out:
+        print(f"{left_out} of {len(events)} games are not shown: no complete moneyline at "
+              f"{MIN_BOOKS} or more books yet.")
     print("Keep these runtime results private. Clear notebook outputs before sharing code.")
     print("FAIR and EDGE use the existing model assumptions; they are not profit forecasts.")
     return 0

@@ -65,6 +65,17 @@ class ComparableMoneylineTests(unittest.TestCase):
         self.assertIn("between seasons", main.empty_message("baseball_mlb", []))
         self.assertIn("2 basketball_nba game(s)", main.empty_message("basketball_nba", [1, 2]))
 
+    def test_table_says_how_many_games_were_left_out(self):
+        full = fixture(*(book(key, 200, 200, 200) for key in ("A", "B", "C")))
+        thin = fixture(book("A", 200, 200, 200))
+        output = io.StringIO()
+        with patch.dict("sys.modules", {"parlayapi_tools": SimpleNamespace(),
+                                        "parlayapi_tools.core": SimpleNamespace(ParlayAPIClient=None)}), \
+             patch.object(main, "fetch_events", return_value=[full, thin]), \
+             contextlib.redirect_stdout(output):
+            self.assertEqual(main.main(["--demo"]), 0)
+        self.assertIn("1 of 2 games are not shown", output.getvalue())
+
     def test_second_scenario_accepts_delta(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):

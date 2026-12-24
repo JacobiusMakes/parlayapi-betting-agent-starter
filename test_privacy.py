@@ -154,6 +154,43 @@ class PrivacyTests(unittest.TestCase):
                 self.assertNotIn(CANARY, output.getvalue())
                 self.assertEqual(factory.return_value.open.call_count, 1)
 
+    def test_unusable_key_or_no_prompt_sends_nothing_and_does_not_blame_the_network(self):
+        notebook = {'__name__': 'notebook'}
+        with contextlib.redirect_stdout(io.StringIO()):
+            for cell in json.loads((ROOT / 'starter.ipynb').read_text())['cells']:
+                if cell['cell_type'] == 'code':
+                    exec(compile(''.join(cell['source']), '<notebook-cell>', 'exec',
+                                 flags=__future__.annotations.compiler_flag), notebook)
+        cases = [('', 'No key was entered'), ('   ', 'No key was entered'),
+                 (CANARY + ' ' + CANARY, 'has a space'), ('\x16' + CANARY, 'control character'),
+                 (EOFError(), 'no interactive prompt'),
+                 (NotImplementedError(), 'no interactive prompt')]
+        for run in (starter.main, notebook['main']):
+            for typed, words in cases:
+                with self.subTest(run=run.__module__, typed=repr(typed)):
+                    output = io.StringIO()
+                    answer = ({'side_effect': typed} if isinstance(typed, BaseException)
+                              else {'return_value': typed})
+                    with patch.dict(sys.modules, {'parlayapi_tools': PACKAGE,
+                                                  'parlayapi_tools.core': CORE}), \
+                         patch.object(socket.socket, 'connect', side_effect=AssertionError('socket')), \
+                         patch.object(getpass, 'getpass', **answer), \
+                         contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                        self.assertEqual(run(['--account']), 1)
+                    self.assertIn(words, output.getvalue())
+                    self.assertIn('No request was sent', output.getvalue())
+                    self.assertNotIn('network', output.getvalue())
+                    self.assertNotIn(CANARY, output.getvalue())
+
+    def test_key_with_surrounding_space_is_trimmed_and_sent(self):
+        with patch.dict(sys.modules, {'parlayapi_tools': PACKAGE, 'parlayapi_tools.core': CORE}), \
+             patch.object(starter, 'build_opener') as factory, \
+             patch.object(getpass, 'getpass', return_value=' ' + CANARY + ' \n'), \
+             contextlib.redirect_stdout(io.StringIO()):
+            factory.return_value.open.return_value = Response([])
+            self.assertEqual(starter.main(['--account']), 0)
+        self.assertEqual(factory.return_value.open.call_args.args[0].get_header('X-api-key'), CANARY)
+
     def test_missing_library_is_reported_before_any_key_prompt(self):
         output = io.StringIO()
         with patch.dict(sys.modules, {'parlayapi_tools': None, 'parlayapi_tools.core': None}), \

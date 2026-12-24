@@ -10,6 +10,8 @@ cd parlayapi-betting-agent-starter
 python3 main.py
 ```
 
+On Windows, type `py` where a command says `python3`.
+
 Compare fictional soccer moneylines from four bookmakers using Python or Colab. Three quote Northport, Harbor City and Draw. Delta offers Northport at +500 but has no draw price. Run the example to see which books can be compared and what price remains.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/JacobiusMakes/parlayapi-betting-agent-starter/blob/main/starter.ipynb)
