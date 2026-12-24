@@ -136,6 +136,33 @@ class PrivacyTests(unittest.TestCase):
                 self.assertNotIn(CANARY, output.getvalue())
                 self.assertEqual(factory.return_value.open.call_count, 1)
 
+    def test_each_refusal_says_why_without_leaking_or_retrying(self):
+        cases = [('--demo', 429, '60 requests an hour'), ('--account', 401, 'key was not accepted'),
+                 ('--account', 403, 'credits are used up'), ('--account', 429, 'Too many requests'),
+                 ('--account', 503, 'HTTP 503')]
+        for flag, status, words in cases:
+            with self.subTest(flag=flag, status=status):
+                output = io.StringIO()
+                with patch.dict(sys.modules, {'parlayapi_tools': PACKAGE, 'parlayapi_tools.core': CORE}), \
+                     patch.object(starter, 'build_opener') as factory, \
+                     patch.object(getpass, 'getpass', return_value=CANARY), \
+                     contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    factory.return_value.open.side_effect = HTTPError(
+                        'https://parlay-api.com/', status, CANARY, {}, io.BytesIO(CANARY.encode()))
+                    self.assertEqual(starter.main([flag]), 1)
+                self.assertIn(words, output.getvalue())
+                self.assertNotIn(CANARY, output.getvalue())
+                self.assertEqual(factory.return_value.open.call_count, 1)
+
+    def test_missing_library_is_reported_before_any_key_prompt(self):
+        output = io.StringIO()
+        with patch.dict(sys.modules, {'parlayapi_tools': None, 'parlayapi_tools.core': None}), \
+             patch.object(getpass, 'getpass', side_effect=AssertionError('Asked for a key')) as prompt, \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            self.assertEqual(starter.main(['--account']), 1)
+        prompt.assert_not_called()
+        self.assertIn('requirements.txt', output.getvalue())
+
     def test_optional_notebook_install_uses_same_exact_commit_pin(self):
         requirement = (ROOT / 'requirements.txt').read_text().strip()
         self.assertRegex(requirement, r'^parlayapi-agent-tools @ git\+https://github\.com/JacobiusMakes/parlayapi-agent-tools@[0-9a-f]{40}$')

@@ -61,6 +61,10 @@ class ComparableMoneylineTests(unittest.TestCase):
         event.sport_key = ""
         self.assertEqual(main.build_rows([event]), [])
 
+    def test_empty_board_and_thin_board_get_different_words(self):
+        self.assertIn("between seasons", main.empty_message("baseball_mlb", []))
+        self.assertIn("2 basketball_nba game(s)", main.empty_message("basketball_nba", [1, 2]))
+
     def test_second_scenario_accepts_delta(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):

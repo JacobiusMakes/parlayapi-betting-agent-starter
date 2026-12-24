@@ -58,7 +58,9 @@ def create_client(api_key):
                     return json.loads(body)
             except HTTPError as error:
                 error.close()
-                raise ParlayAPIError(f"API returned HTTP {error.code}. No automatic retry.") from None
+                failure = ParlayAPIError(f"API returned HTTP {error.code}. No automatic retry.")
+                failure.status = error.code  # main() turns the status into plain words
+                raise failure from None
             except (URLError, OSError, ValueError):
                 raise ParlayAPIError("Request or JSON response failed. No automatic retry.") from None
 
@@ -195,6 +197,37 @@ def your_model(event: Event, market_fair: dict[str, float]) -> dict[str, float]:
     return market_fair
 
 
+def failure_message(mode, status):
+    """Plain words for a failed request. Never includes the key or the server's text."""
+    if status == 429 and mode == "demo":
+        reason = ("The keyless demo allows 60 requests an hour per IP address and this address has "
+                  "used them (HTTP 429). Try again within an hour, or use --account with a free key.")
+    elif status == 429:
+        reason = "Too many requests in a short time (HTTP 429). Wait, then run it again."
+    elif status == 401:
+        reason = ("The key was not accepted (HTTP 401). Copy it again from "
+                  "https://parlay-api.com/dashboard.")
+    elif status == 403 and mode == "account":
+        reason = ("Refused (HTTP 403). Usually the month's credits are used up: see "
+                  "https://parlay-api.com/dashboard and https://parlay-api.com/pricing.")
+    elif status == 402:
+        reason = "The account has a billing problem (HTTP 402). See https://parlay-api.com/dashboard."
+    elif status:
+        reason = f"The API returned HTTP {status}."
+    else:
+        reason = "No readable answer from parlay-api.com. Check your network."
+    return reason + " No automatic retry. Offline mode still works."
+
+
+def empty_message(sport, events):
+    """Say why there is no table: no games at all, or too few complete books."""
+    if not events:
+        return (f"No {sport} games are listed right now; the sport may be between seasons. "
+                "Try another sport (--sport here, SPORT in the notebook).")
+    return (f"{len(events)} {sport} game(s) returned, but none has a complete moneyline at "
+            f"{MIN_BOOKS} or more books yet. Try later or another --sport.")
+
+
 def build_rows(events: list[Event]) -> list[tuple[str, str, str, str, str, float]]:
     rows = []
     for event in events:
@@ -237,20 +270,23 @@ def main(argv=None) -> int:
         return 0
     key = ""
     try:
+        # Fail on a missing library before asking for a key.
+        from parlayapi_tools.core import ParlayAPIClient  # noqa: F401
         if chosen_mode == "account":
             key = getpass.getpass("Your own ParlayAPI key (hidden; account credits apply): ")
         events = fetch_events(chosen_mode, args.sport, key)
     except ImportError:
-        print("Install requirements.txt before choosing a live mode.", file=sys.stderr)
+        print("Live modes need one library: python -m pip install -r requirements.txt "
+              "(Python 3.10 or newer, and git).", file=sys.stderr)
         return 1
-    except (RuntimeError, ValueError, OSError, EOFError):
-        print("Request failed. Check the selected mode, your allowance and current docs. No automatic retry.", file=sys.stderr)
+    except (RuntimeError, ValueError, OSError, EOFError) as error:
+        print(failure_message(chosen_mode, getattr(error, "status", None)), file=sys.stderr)
         return 1
     finally:
         key = ""
     rows = build_rows(events)
     if not rows:
-        print("No rows met this example's analysis requirements. This does not establish source coverage.")
+        print(empty_message(args.sport, events))
         return 0
     print_table(rows)
     print("Keep these runtime results private. Clear notebook outputs before sharing code.")

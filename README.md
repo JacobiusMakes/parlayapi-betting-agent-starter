@@ -2,9 +2,11 @@
 
 **ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
-**First command**, from a clone, no key needed (fictional match):
+**First commands**, no key and nothing to install (fictional match, Python 3.9 or newer):
 
 ```sh
+git clone https://github.com/JacobiusMakes/parlayapi-betting-agent-starter
+cd parlayapi-betting-agent-starter
 python3 main.py
 ```
 
@@ -15,7 +17,7 @@ Compare fictional soccer moneylines from four bookmakers using Python or Colab. 
 
 ## Four books, three complete markets
 
-[Run the match in your browser](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlayapi-betting-agent-starter%2Fmain%2Fstarter.ipynb). Choose **Python (Pyodide)** if prompted. Wait for its status to show **Idle**, then choose **Run → Run All Cells**. JupyterLite loads the Python runtime in your browser. The fictional exercise runs without a sports API request or an account. You can also run `python main.py` locally or use Colab. The default exercise uses only Python. It normalizes the implied probabilities inside each complete book, then averages the three books with equal weight.
+[Run the match in your browser](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlayapi-betting-agent-starter%2Fmain%2Fstarter.ipynb). Choose **Python (Pyodide)** if prompted. Wait for its status to show **Idle**, then choose **Run → Run All Cells**. JupyterLite loads the Python runtime in your browser. The fictional exercise runs without a sports API request or an account. You can also run `python3 main.py` locally or use Colab. The default exercise uses only Python. It normalizes the implied probabilities inside each complete book, then averages the three books with equal weight.
 
 | Outcome | Consensus probability | Highest price among the three complete books |
 | --- | ---: | --- |
@@ -23,7 +25,7 @@ Compare fictional soccer moneylines from four bookmakers using Python or Colab. 
 | Harbor City | 25.96% | +280 (Atlas) |
 | Draw | 27.04% | +250 (Atlas, tied with Birch) |
 
-For the second scenario, set `INCLUDE_FICTIONAL_DRAW = True` in the first notebook code cell and run all cells again. Locally, run `python main.py --include-draw`. Delta now quotes Draw at +330. All four books qualify, Northport’s consensus changes to 39.42%, and its highest eligible price becomes +500.
+For the second scenario, set `INCLUDE_FICTIONAL_DRAW = True` in the first notebook code cell and run all cells again. Locally, run `python3 main.py --include-draw`. Delta now quotes Draw at +330. All four books qualify, Northport’s consensus changes to 39.42%, and its highest eligible price becomes +500.
 
 The soccer example requires both named teams and Draw. The other supported sports use two named participants. A book contributes once when its key, market and outcome prices are unambiguous. At least three distinct, complete books must qualify. Matching names and sides is a first check. For a real event, also confirm the period, settlement rules and market times.
 
@@ -47,13 +49,13 @@ The first command is offline. The second makes one anonymous sample request and
 ignores environment keys. Codespaces uses the reader's GitHub account and runtime
 allowance. Creating a codespace is not a directory listing or a publication step.
 
-**Local Python 3.10+:** the offline mode needs only Python. Install the dependency
-before explicitly choosing a live mode:
+**Local live modes:** they need one library, which requires Python 3.10 or newer
+and git. From the cloned folder, install it into a virtual environment:
 
 ```bash
-git clone https://github.com/JacobiusMakes/parlayapi-betting-agent-starter
-cd parlayapi-betting-agent-starter
-python main.py
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python main.py --demo --sport basketball_nba
 ```
@@ -61,6 +63,9 @@ python main.py --demo --sport basketball_nba
 The demo is at most five US moneyline events with a shared limit of 60 requests
 per hour per IP. Availability varies by sport, event and source. Supported sports
 are NFL, MLB, NBA, NHL, EPL and MMA; `python main.py --help` lists the exact keys.
+A sport between seasons (MLB in winter, for example) returns no games, and the
+program says so. A request that is refused names the reason, such as the demo's
+hourly limit (HTTP 429).
 
 ## Your own account, explicit private use
 
@@ -70,7 +75,7 @@ To evaluate your own sport and market, [create a ParlayAPI account](https://parl
 python main.py --account --sport basketball_nba
 ```
 
-A hidden runtime prompt asks for your key. Never paste it into source, a command
+One run is one request for US moneylines, which costs 1 credit. A hidden runtime prompt asks for your key. Never paste it into source, a command
 argument, a notebook cell, or a shared file. The request uses your account allowance.
 The program does not read keys from the environment to decide its mode. This is a
 change from the earlier starter, which switched to account mode whenever a key
@@ -115,7 +120,7 @@ Current [API docs](https://parlay-api.com/docs), [plans](https://parlay-api.com/
 ## Offline verification
 
 ```bash
-python -m unittest discover -v
+python3 -m unittest discover -v
 ```
 
 Tests run the default program and notebook with network and prompts blocked.
