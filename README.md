@@ -77,11 +77,9 @@ To evaluate your own sport and market, [create a ParlayAPI account](https://parl
 python main.py --account --sport basketball_nba
 ```
 
-One run is one request for US moneylines, which costs 1 credit. A hidden runtime prompt asks for your key. Never paste it into source, a command
+One run is one request for US moneylines, which costs 1 credit. Use a private terminal for the hidden key prompt. Never paste it into source, a command
 argument, a notebook cell, or a shared file. The request uses your account allowance.
-The program does not read keys from the environment to decide its mode. This is a
-change from the earlier starter, which switched to account mode whenever a key
-was present.
+The program does not read keys from the environment to decide its mode. The default run stays offline.
 
 In Colab, first use a private notebook copy, set `MODE = "account"`, and run it.
 The same hidden prompt and explicit account request apply. Clear outputs before
@@ -92,6 +90,26 @@ output-omission flag is an extra precaution, not a privacy guarantee.
 Requests use the fixed `https://parlay-api.com` origin, put the key only in a header,
 reject redirects, bound response size and time, and do not retry automatically.
 Errors do not print response bodies or remote error text.
+
+If Python warns that it cannot hide your typing, the starter stops before reading your key. Switch to a private terminal that supports hidden entry, or use `--demo`. Never send a key to a coding assistant.
+
+### What if I follow the NBA and NFL?
+
+Try one anonymous sample per league first. Availability changes with the season.
+
+```sh
+python main.py --demo --sport basketball_nba
+python main.py --demo --sport americanfootball_nfl
+```
+
+The starter makes one account request per run. A refresh of both leagues takes two runs. For personal research, budget one credit per league for US moneylines. Suppose you check for three hours on 20 days in one billing month.
+
+- NBA every five minutes uses 36 checks × 20 days = **720 credits**. That fits Free.
+- NBA and NFL every five minutes use **1,440 credits**. One league every minute uses **3,600 credits**. Both schedules fit [Starter at US$5 a month for 20,000 credits](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=github&utm_medium=python_starter&utm_campaign=complete_moneylines&utm_content=terminal_two_sports).
+
+These are separate examples with no other calls. End each session before the next check at the three-hour mark. Checking more often can return the same prices. The starter does no polling. Already have a key? [Check your remaining credits](https://parlay-api.com/dashboard) before changing plans.
+
+**Pour le Canada francophone** — Pour suivre la NBA et la NFL toutes les cinq minutes, trois heures par jour pendant vingt jours, prévoyez 1 440 crédits. Ce calcul porte sur les cotes du marché américain. Vérifiez les sources offertes pour chaque match avant de choisir un forfait.
 
 ## The existing model extension
 
