@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import warnings
 import json
 import math
 from collections import Counter
@@ -208,8 +209,9 @@ def failure_message(mode, status):
         reason = ("The key was not accepted (HTTP 401). Copy it again from "
                   "https://parlay-api.com/dashboard.")
     elif status == 403 and mode == "account":
-        reason = ("Refused (HTTP 403). Usually the month's credits are used up: see "
-                  "https://parlay-api.com/dashboard and https://parlay-api.com/pricing.")
+        reason = ("Refused (HTTP 403). Check access and remaining credits at "
+                  "https://parlay-api.com/dashboard before retrying. If your credits are used up, wait for "
+                  "the reset or review plans at https://parlay-api.com/pricing first.")
     elif status == 402:
         reason = "The account has a billing problem (HTTP 402). See https://parlay-api.com/dashboard."
     elif status:
@@ -283,7 +285,18 @@ def main(argv=None) -> int:
         # Fail on a missing library before asking for a key.
         from parlayapi_tools.core import ParlayAPIClient  # noqa: F401
         if chosen_mode == "account":
-            key = getpass.getpass("Your own ParlayAPI key (hidden; account credits apply): ").strip()
+            # The standard library can fall back to visible input. Stop before that read.
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error", getpass.GetPassWarning)
+                    key = getpass.getpass("Your own ParlayAPI key (hidden; account credits apply): ").strip()
+            except getpass.GetPassWarning:
+                print("Hidden input is unavailable. Use a private terminal with hidden input "
+                      "or run --demo without a key. No request was sent.", file=sys.stderr)
+                return 1
+            except KeyboardInterrupt:
+                print("Cancelled. No request was sent.", file=sys.stderr)
+                return 1
             problem = key_problem(key)
             if problem:
                 print(problem + " No request was sent. Offline mode still works.", file=sys.stderr)

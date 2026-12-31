@@ -154,6 +154,34 @@ class PrivacyTests(unittest.TestCase):
                 self.assertNotIn(CANARY, output.getvalue())
                 self.assertEqual(factory.return_value.open.call_count, 1)
 
+    def test_account_stops_before_visible_input(self):
+        notebook = {"__name__": "notebook"}
+        with contextlib.redirect_stdout(io.StringIO()):
+            for cell in json.loads((ROOT / 'starter.ipynb').read_text())['cells']:
+                if cell['cell_type'] == 'code':
+                    exec(compile(''.join(cell['source']), '<notebook-cell>', 'exec',
+                                 flags=__future__.annotations.compiler_flag), notebook)
+
+        for run in (starter.main, notebook['main']):
+            with self.subTest(source=run.__module__):
+                output = io.StringIO()
+                raw = io.StringIO(CANARY + '\n')
+                with patch.dict(sys.modules, {'parlayapi_tools': PACKAGE, 'parlayapi_tools.core': CORE}), \
+                     patch.object(sys, 'stdin', raw), \
+                     patch.object(getpass, 'getpass', getpass.fallback_getpass), \
+                     patch.object(socket.socket, 'connect', side_effect=AssertionError('socket')), \
+                     contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    self.assertEqual(run(['--account']), 1)
+                self.assertEqual(raw.tell(), 0)
+                self.assertIn('private terminal', output.getvalue())
+                self.assertNotIn(CANARY, output.getvalue())
+
+    def test_access_refusal_is_not_a_balance_reading(self):
+        reason = starter.failure_message('account', 403)
+        self.assertIn('If your credits are used up', reason)
+        self.assertIn('https://parlay-api.com/dashboard', reason)
+        self.assertNotIn('signup', reason)
+
     def test_unusable_key_or_no_prompt_sends_nothing_and_does_not_blame_the_network(self):
         notebook = {'__name__': 'notebook'}
         with contextlib.redirect_stdout(io.StringIO()):
@@ -163,7 +191,7 @@ class PrivacyTests(unittest.TestCase):
                                  flags=__future__.annotations.compiler_flag), notebook)
         cases = [('', 'No key was entered'), ('   ', 'No key was entered'),
                  (CANARY + ' ' + CANARY, 'has a space'), ('\x16' + CANARY, 'control character'),
-                 (EOFError(), 'no interactive prompt'),
+                 (KeyboardInterrupt(), 'Cancelled'), (EOFError(), 'no interactive prompt'),
                  (NotImplementedError(), 'no interactive prompt')]
         for run in (starter.main, notebook['main']):
             for typed, words in cases:
